@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { checkHealth, getReport, listReports, startMiningJob, subscribeToJob } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { authClient } from '@/lib/auth-client';
+import { AuthError, checkHealth, clearApiToken, getReport, listReports, startMiningJob, subscribeToJob } from '@/lib/api';
 import { DEFAULT_SOURCES, normalizeSelection } from '@/lib/sources';
 import { MineMode, MineProgressEvent, PainPointReport } from '@/types/miner';
+import { advanceSteps, StepLogs } from '@/components/ProgressPanel';
 import { Sidebar, TabId } from '@/components/Sidebar';
 import { ResearchTab } from '@/components/tabs/ResearchTab';
 import { ReportsTab } from '@/components/tabs/ReportsTab';
@@ -13,6 +16,12 @@ import { SourcesTab } from '@/components/tabs/SourcesTab';
 const SOURCES_KEY = 'threadsight.sources';
 
 export default function HomePage() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [steps, setSteps] = useState<StepLogs>({});
+  const [runLabel, setRunLabel] = useState('');
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
+  const [threadsFound, setThreadsFound] = useState<number | undefined>();
   const [tab, setTab] = useState<TabId>('research');
   const [health, setHealth] = useState({ online: false, keyConfigured: false });
   const [reports, setReports] = useState<PainPointReport[]>([]);
@@ -23,6 +32,13 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isPending && !session) router.replace('/login');
+  }, [isPending, session, router]);
+
+  const signedIn = Boolean(session);
+
+  useEffect(() => {
+    if (!signedIn) return;
     try {
       const saved = window.localStorage.getItem(SOURCES_KEY);
       if (saved) {
@@ -48,8 +64,10 @@ export default function HomePage() {
           setTab('reports');
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch((err) => {
+        if (err instanceof AuthError) router.replace('/login');
+      });
+  }, [signedIn, router]);
 
   const toggleSource = useCallback((id: string) => {
     setSelectedSources((prev) => {
@@ -67,8 +85,13 @@ export default function HomePage() {
   };
 
   const run = async (mode: MineMode, targets: string[]) => {
+    const startedAt = Date.now();
     setError(null);
     setIsRunning(true);
+    setRunLabel(`Researching ${targets.join(' vs ')}`);
+    setRunStartedAt(startedAt);
+    setThreadsFound(undefined);
+    setSteps({ searching: { message: 'Starting research…', startedAt } });
     setProgress({ jobId: 'starting', stage: 'queued', message: 'Starting research…', progress: 5 });
 
     try {
@@ -77,6 +100,8 @@ export default function HomePage() {
         jobId,
         async (event) => {
           setProgress(event);
+          setSteps((prev) => advanceSteps(prev, event.stage, event.message));
+          if (event.telemetry?.urls_discovered) setThreadsFound(event.telemetry.urls_discovered);
           if (event.stage === 'completed' && event.reportId) {
             setIsRunning(false);
             const finished = event.report ?? (await getReport(event.reportId));
@@ -96,9 +121,27 @@ export default function HomePage() {
       );
     } catch (err) {
       setIsRunning(false);
+      if (err instanceof AuthError) {
+        router.replace('/login');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Research could not start. Check that the API is running.');
     }
   };
+
+  const signOut = async () => {
+    clearApiToken();
+    await authClient.signOut();
+    router.replace('/login');
+  };
+
+  if (isPending || !session) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted" role="status">
+        Checking your session…
+      </div>
+    );
+  }
 
   const problemCount = reports.reduce((n, r) => n + r.problems.length, 0);
 
@@ -117,6 +160,8 @@ export default function HomePage() {
         apiOnline={health.online}
         keyConfigured={health.keyConfigured}
         isRunning={isRunning}
+        user={{ name: session.user.name, email: session.user.email }}
+        onSignOut={() => void signOut()}
       />
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none px-5 py-8 md:px-10 md:py-10">
         <div className="mx-auto max-w-6xl">
@@ -126,6 +171,10 @@ export default function HomePage() {
               onToggleSource={toggleSource}
               isRunning={isRunning}
               progress={progress}
+              steps={steps}
+              runLabel={runLabel}
+              runStartedAt={runStartedAt}
+              threadsFound={threadsFound}
               error={error}
               canRun={health.online && health.keyConfigured}
               onRun={run}

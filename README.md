@@ -52,7 +52,19 @@ Create `apps/api/.env`:
 ```env
 OLOSTEP_API_KEY=your_olostep_api_key_here
 PORT=3001
+# Shared secret: the API only accepts tokens signed with it
+API_AUTH_SECRET=any_long_random_string
 ```
+Create `apps/web/.env.local` (see `apps/web/.env.example`):
+```env
+BETTER_AUTH_SECRET=another_long_random_string
+BETTER_AUTH_URL=http://localhost:3000
+API_AUTH_SECRET=same_value_as_the_api
+NEXT_PUBLIC_API_URL=http://localhost:3001
+# Optional: Postgres (e.g. Neon) to store accounts permanently
+# DATABASE_URL=postgres://...
+```
+Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 ### 2. Install Dependencies
 ```bash
@@ -70,3 +82,13 @@ Terminal 2 (Next.js Web):
 npm run dev:web
 ```
 Open `http://localhost:3000`. The Olostep key is read only from `apps/api/.env` on the server; it is never entered in or sent from the browser.
+
+---
+
+## Authentication
+
+Sign-in uses [Better Auth](https://www.better-auth.com) in the Next.js app (email and password, plus a one-click **Try the demo account** button on the login page). After sign-in the web app signs a 10-minute token with `API_AUTH_SECRET`, and the NestJS API rejects any request without a valid token (`GET /api/health` stays public).
+
+- Without `DATABASE_URL`, accounts are kept in server memory: fine locally and for the demo account, but real sign-ups are lost when a serverless instance restarts. Set `DATABASE_URL` to a Postgres database and run `npx @better-auth/cli migrate` in `apps/web` to store accounts permanently.
+- Set `DEMO_LOGIN=off` to disable the demo account.
+- In production the API refuses all requests until `API_AUTH_SECRET` is set.

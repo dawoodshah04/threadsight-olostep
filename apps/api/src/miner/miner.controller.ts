@@ -8,9 +8,11 @@ import {
   Query,
   Res,
   Sse,
+  UseGuards,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { Observable } from 'rxjs';
+import { AuthGuard } from '../auth/auth.guard';
 import { MineRequestDto } from './dto/mine-request.dto';
 import { MinerService } from './miner.service';
 
@@ -23,29 +25,35 @@ export class MinerController {
     return {
       status: 'ok',
       olostepConfigured: Boolean(process.env.OLOSTEP_API_KEY?.trim()),
+      authRequired: Boolean(process.env.API_AUTH_SECRET?.trim()),
     };
   }
 
+  @UseGuards(AuthGuard)
   @Post('mine')
   startMine(@Body() dto: MineRequestDto) {
     return this.minerService.startMining(dto);
   }
 
+  @UseGuards(AuthGuard)
   @Sse('mine/:jobId/stream')
   stream(@Param('jobId') jobId: string): Observable<MessageEvent> {
     return this.minerService.streamJob(jobId);
   }
 
+  @UseGuards(AuthGuard)
   @Get('reports')
   listReports() {
     return this.minerService.listReports();
   }
 
+  @UseGuards(AuthGuard)
   @Get('reports/:id')
   getReport(@Param('id') id: string) {
     return this.minerService.getReport(id);
   }
 
+  @UseGuards(AuthGuard)
   @Get('reports/:id/export')
   exportReport(
     @Param('id') id: string,

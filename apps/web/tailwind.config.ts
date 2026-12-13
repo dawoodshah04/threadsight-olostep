@@ -16,6 +16,10 @@ const config: Config = {
           hover: '#174A47',
           soft: '#E3EFEC',
         },
+        success: {
+          DEFAULT: '#15803D',
+          soft: '#E8F5EC',
+        },
         heat: {
           low: '#F3D27A',
           mid: '#EFA44A',

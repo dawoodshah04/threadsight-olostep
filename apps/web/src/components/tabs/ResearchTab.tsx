@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AlertCircle, Check, Loader2, Plus, X } from 'lucide-react';
 import { SOURCE_CATALOG } from '@/lib/sources';
 import { MineMode, MineProgressEvent } from '@/types/miner';
+import { ProgressPanel, StepLogs } from '../ProgressPanel';
 import { SourceLogo } from '../SourceLogo';
 
 const EXAMPLES: Array<{ label: string; mode: MineMode; targets: string[] }> = [
@@ -13,19 +14,15 @@ const EXAMPLES: Array<{ label: string; mode: MineMode; targets: string[] }> = [
   { label: 'Vercel vs Railway', mode: 'compare', targets: ['Vercel', 'Railway'] },
 ];
 
-const STAGES: Array<{ id: MineProgressEvent['stage']; label: string; detail: string }> = [
-  { id: 'searching', label: 'Search', detail: 'Find threads where people complain' },
-  { id: 'scraping', label: 'Read', detail: 'Pull the full discussion from each thread' },
-  { id: 'synthesizing', label: 'Rank', detail: 'Group complaints and score severity' },
-];
-
-const STAGE_ORDER: MineProgressEvent['stage'][] = ['queued', 'searching', 'scraping', 'synthesizing', 'completed'];
-
 interface Props {
   selectedSources: string[];
   onToggleSource: (id: string) => void;
   isRunning: boolean;
   progress: MineProgressEvent | null;
+  steps: StepLogs;
+  runLabel: string;
+  runStartedAt: number | null;
+  threadsFound?: number;
   error: string | null;
   canRun: boolean;
   onRun: (mode: MineMode, targets: string[]) => void;
@@ -37,6 +34,10 @@ export function ResearchTab({
   onToggleSource,
   isRunning,
   progress,
+  steps,
+  runLabel,
+  runStartedAt,
+  threadsFound,
   error,
   canRun,
   onRun,
@@ -65,7 +66,6 @@ export function ResearchTab({
     setLocalError(null);
   };
 
-  const currentIndex = progress ? STAGE_ORDER.indexOf(progress.stage) : -1;
   const shownError = localError ?? error;
 
   return (
@@ -222,50 +222,18 @@ export function ResearchTab({
         </div>
       </form>
 
-      {progress && progress.stage !== 'error' && (
-        <section aria-live="polite" className="rounded-lg border border-line bg-surface p-6 shadow-panel">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-base font-semibold text-ink">
-              {progress.stage === 'completed' ? 'Report ready' : 'Working on it'}
-            </h2>
-            <span className="text-sm tabular-nums text-muted">{progress.progress}%</span>
-          </div>
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-paper">
-            <div className="h-full bg-accent transition-all duration-700" style={{ width: `${progress.progress}%` }} />
-          </div>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-            {STAGES.map((s, i) => {
-              const idx = STAGE_ORDER.indexOf(s.id);
-              const done = currentIndex > idx;
-              const active = currentIndex === idx;
-              return (
-                <li key={s.id} className="flex gap-3">
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                      done ? 'bg-accent text-white' : active ? 'border-2 border-accent text-accent' : 'border border-line text-faint'
-                    }`}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-                  </span>
-                  <div>
-                    <p className={`text-sm font-medium ${done || active ? 'text-ink' : 'text-faint'}`}>{s.label}</p>
-                    <p className="text-xs text-muted">{s.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-5 text-sm text-muted">{progress.message}</p>
-          {progress.stage === 'completed' && (
-            <button
-              type="button"
-              onClick={onOpenLatest}
-              className="mt-4 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/90"
-            >
-              Open report
-            </button>
-          )}
-        </section>
+      {progress && (
+        <ProgressPanel
+          steps={steps}
+          label={runLabel}
+          startedAt={runStartedAt}
+          isRunning={isRunning}
+          completed={progress.stage === 'completed'}
+          failed={progress.stage === 'error' || (Boolean(error) && !isRunning && progress.stage !== 'completed')}
+          finalMessage={progress.stage === 'completed' ? progress.message : undefined}
+          threadsFound={threadsFound}
+          onOpenReport={onOpenLatest}
+        />
       )}
     </div>
   );

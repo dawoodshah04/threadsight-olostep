@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FileText, Globe2, Search, Target } from 'lucide-react';
+import { FileText, Globe2, LogOut, Search, Target } from 'lucide-react';
 
 export type TabId = 'research' | 'reports' | 'opportunities' | 'sources';
 
@@ -19,6 +19,8 @@ interface Props {
   apiOnline: boolean;
   keyConfigured: boolean;
   isRunning: boolean;
+  user?: { name: string; email: string };
+  onSignOut: () => void;
 }
 
 /** A speech bubble with a focus point inside: finding the signal in a conversation. */
@@ -43,6 +45,8 @@ export function Sidebar({
   apiOnline,
   keyConfigured,
   isRunning,
+  user,
+  onSignOut,
 }: Props) {
   const status = !apiOnline
     ? { dot: 'bg-heat-max', text: 'API offline', hint: 'Start it with npm run dev:api' }
@@ -55,6 +59,13 @@ export function Sidebar({
       <div className="flex items-center gap-3 px-5 py-5">
         <Logo />
         <span className="text-lg font-semibold tracking-tight text-ink">Threadsight</span>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-muted hover:bg-paper hover:text-ink md:hidden"
+        >
+          <LogOut className="h-4 w-4" aria-hidden /> Sign out
+        </button>
       </div>
 
       <nav aria-label="Main" className="px-3 pb-3 md:pb-0">
@@ -97,7 +108,31 @@ export function Sidebar({
         </ul>
       </nav>
 
-      <div className="mt-auto hidden border-t border-line px-5 py-4 md:block">
+      <div className="mt-auto hidden space-y-4 border-t border-line px-5 py-4 md:block">
+        {user && (
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent"
+            >
+              {(user.name || user.email).charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-ink">{user.name || 'Signed in'}</p>
+              <p className="truncate text-xs text-muted">{user.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-paper hover:text-ink"
+            >
+              <LogOut className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        )}
+
         <div role="status">
           <p className="flex items-center gap-2 text-sm font-medium text-ink">
             <span className={`h-2.5 w-2.5 rounded-full ${status.dot}`} aria-hidden />

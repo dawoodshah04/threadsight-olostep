@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Download, ExternalLink } from 'lucide-react';
-import { getExportUrl } from '@/lib/api';
+import { downloadReport } from '@/lib/api';
 import { findSource, hostnameOf, isGapEvidence, shortPath } from '@/lib/sources';
 import { PainPointReport, ProblemWorthSolving } from '@/types/miner';
 import { SeverityMeter } from './SeverityMeter';
@@ -143,18 +143,20 @@ export function ReportView({ report }: { report: PainPointReport }) {
             </h1>
           </div>
           <div className="flex gap-2">
-            <a
-              href={getExportUrl(report.id, 'markdown')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-paper"
+            <button
+              type="button"
+              onClick={() => void downloadReport(report.id, 'markdown')}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-paper"
             >
-              <Download className="h-4 w-4" /> Markdown
-            </a>
-            <a
-              href={getExportUrl(report.id, 'json')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-paper"
+              <Download className="h-4 w-4" aria-hidden /> Markdown
+            </button>
+            <button
+              type="button"
+              onClick={() => void downloadReport(report.id, 'json')}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-paper"
             >
-              <Download className="h-4 w-4" /> JSON
-            </a>
+              <Download className="h-4 w-4" aria-hidden /> JSON
+            </button>
           </div>
         </div>
 
