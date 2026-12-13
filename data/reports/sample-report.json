@@ -1,0 +1,119 @@
+{
+  "id": "sample-report",
+  "created_at": "2026-12-12T20:00:00.000Z",
+  "mode": "compare",
+  "targets": ["Notion", "Linear"],
+  "sources": ["reddit.com", "news.ycombinator.com", "x.com"],
+  "executive_summary": "Analysis of 18 real discussions across Reddit, Hacker News, and X reveals that teams love Notion's flexibility and Linear's speed, but struggle with Notion's performance at scale and Linear's rigid workflow for non-engineering stakeholders.",
+  "problems": [
+    {
+      "id": "prob-1",
+      "title": "Large Notion workspaces become unusably slow for daily sprint tracking",
+      "problem_summary": "Engineering and product teams using Notion for both docs and issue tracking report multi-second page loads, laggy databases above 2,000 rows, and broken mobile editing when scaling beyond 20 people.",
+      "severity_score": 9,
+      "frequency_signal": "High",
+      "willingness_to_pay_signal": "Strong",
+      "affected_persona": "Startup Engineering & Product Leads (15-100 person teams)",
+      "target_product": "Notion",
+      "verbatim_quotes": [
+        "Every time our sprint board hits 1,500+ items, Notion takes 4-6 seconds just to filter a view.",
+        "We love Notion for docs, but migrating issues out was the best decision we made."
+      ],
+      "suggested_solution_wedge": "Build an instant, local-first project tracker that bi-directionally embeds Notion docs without storing heavy issue tables inside Notion.",
+      "source_urls": [
+        "https://www.reddit.com/r/Notion/comments/example_slow_databases/",
+        "https://news.ycombinator.com/item?id=39000001"
+      ]
+    },
+    {
+      "id": "prob-2",
+      "title": "Non-technical stakeholders feel locked out of Linear's developer-first UX",
+      "problem_summary": "Marketing, ops, and client-facing teams complain that Linear's keyboard-centric UI and strict cycle model lack simple timeline/client-portal views, forcing PMs to maintain duplicate status spreadsheets.",
+      "severity_score": 8,
+      "frequency_signal": "High",
+      "willingness_to_pay_signal": "Strong",
+      "affected_persona": "Product Managers & Agency Account Leads",
+      "target_product": "Linear",
+      "verbatim_quotes": [
+        "Our engineers love Linear, but our clients and marketing team refuse to touch it—so I'm stuck copying updates into slides every Friday."
+      ],
+      "suggested_solution_wedge": "A zero-friction client & stakeholder portal that syncs live Linear cycles into clean, shareable roadmap views with comments.",
+      "source_urls": [
+        "https://news.ycombinator.com/item?id=39000002",
+        "https://x.com/search?q=Linear%20stakeholders"
+      ]
+    },
+    {
+      "id": "prob-3",
+      "title": "Disconnected specs-to-tickets handoff causes stale requirements",
+      "problem_summary": "Teams split between Notion (PRDs) and Linear (issues) complain that spec edits in Notion silently drift from implementation tickets, causing missed edge cases in QA.",
+      "severity_score": 8,
+      "frequency_signal": "Medium",
+      "willingness_to_pay_signal": "Strong",
+      "affected_persona": "Cross-functional Product Squads",
+      "target_product": "Notion & Linear",
+      "verbatim_quotes": [
+        "Half our bugs happen because someone updated the Notion PRD and never told the engineer working the Linear ticket."
+      ],
+      "suggested_solution_wedge": "Automated spec-diff agent that detects PRD changes and posts structured delta comments directly onto linked Linear issues.",
+      "source_urls": [
+        "https://www.reddit.com/r/ExperiencedDevs/comments/example_prd_drift/"
+      ]
+    }
+  ],
+  "competitor_matrix": [
+    {
+      "competitor": "Notion",
+      "top_complaints": [
+        "Slow database rendering at >1,500 rows",
+        "Weak native offline & mobile editing",
+        "Permissions complexity across nested pages"
+      ],
+      "switching_triggers": [
+        "Team crosses 20+ active editors",
+        "Sprint board lag slows daily standups"
+      ],
+      "wedge_opportunity": "Keep Notion for wiki/PRDs while offloading structured workflows to a fast, synced layer.",
+      "source_urls": [
+        "https://www.reddit.com/r/Notion/comments/example_slow_databases/"
+      ]
+    },
+    {
+      "competitor": "Linear",
+      "top_complaints": [
+        "Rigid workflow for non-engineering teams",
+        "No native client-facing portal or custom reporting",
+        "Steep learning curve for external collaborators"
+      ],
+      "switching_triggers": [
+        "Agency/B2B teams needing client visibility",
+        "PMs spending >2 hrs/week on manual status reports"
+      ],
+      "wedge_opportunity": "Automated stakeholder & client status layer sitting on top of Linear's API.",
+      "source_urls": [
+        "https://news.ycombinator.com/item?id=39000002"
+      ]
+    }
+  ],
+  "discovered_links": [
+    {
+      "title": "Why our 40-person team moved sprint tracking off Notion",
+      "url": "https://www.reddit.com/r/Notion/comments/example_slow_databases/",
+      "description": "Discussion on Notion database latency and workarounds."
+    },
+    {
+      "title": "Ask HN: How do you share Linear roadmaps with non-technical clients?",
+      "url": "https://news.ycombinator.com/item?id=39000002",
+      "description": "Founders and PMs discussing stakeholder visibility gaps."
+    }
+  ],
+  "telemetry": {
+    "endpoints_used": ["/v1/searches", "/v1/batches", "/v1/answers"],
+    "searches_run": 2,
+    "urls_discovered": 18,
+    "threads_scraped": 6,
+    "answers_calls": 1,
+    "credits_consumed": 9,
+    "duration_ms": 14200
+  }
+}

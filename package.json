@@ -1,0 +1,13 @@
+{
+  "name": "painradar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PainRadar — Product intelligence platform that mines Reddit, Hacker News, X, Stack Overflow, GitHub, and forums for real user complaints using Olostep and turns them into Problems Worth Solving.",
+  "scripts": {
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web run build",
+    "test:api": "npm --prefix apps/api test"
+  }
+}

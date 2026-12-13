@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+apps/api/node_modules/
+apps/web/node_modules/
+
+# Build outputs
+dist/
+apps/api/dist/
+apps/web/.next/
+apps/web/out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/web/.env.local
+
+# Generated reports (keep sample-report.json)
+data/reports/*.json
+!data/reports/sample-report.json
+
+# Event deck PDF (local reference only)
+Agents at Work event day deck.pdf
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
