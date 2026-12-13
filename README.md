@@ -16,19 +16,31 @@ Threadsight uses **Olostep as its entire web-intelligence and synthesis backbone
 
 ## Architecture
 
-```
-Next.js App Router (apps/web :3000)
-   ├── Single-Target Discovery & Competitor Comparison UI
-   ├── Real-time SSE Pipeline Progress
-   └── Ranked "Problems Worth Solving" Cards + Markdown/JSON Export
-          │
-          ▼ HTTP + SSE
-NestJS API (apps/api :3001)
-   ├── MinerModule (job orchestration, SSE stream, report persistence)
-   └── OlostepModule (Search → Scrape/Batch → Answers with json_format)
-          │
-          ▼ HTTPS
-Olostep API (https://api.olostep.com/v1)
+```mermaid
+flowchart TB
+    web["<b>Next.js web app</b> · apps/web :3000<br/>Research form, tabs, live progress,<br/>ranked problems, Markdown/JSON export"]
+
+    subgraph api["NestJS API · apps/api :3001"]
+        direction LR
+        reports[("Saved reports<br/>data/reports/*.json")]
+        miner["<b>MinerModule</b><br/>Job orchestration, SSE stream"]
+        olo["<b>OlostepModule</b><br/>Search, read, rank"]
+        miner --> reports
+        miner --> olo
+    end
+
+    subgraph ext["Olostep API · api.olostep.com/v1"]
+        direction LR
+        s1["<b>1 Search</b><br/>/v1/searches"] --> s2["<b>2 Scrape / Batch</b><br/>/v1/scrapes, /v1/batches"] --> s3["<b>3 Answers</b><br/>/v1/answers (json_format)"]
+    end
+
+    web -- "HTTP + SSE" --> miner
+    olo -- "HTTPS" --> s1
+
+    classDef app fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef service fill:#FAECE7,stroke:#993C1D,color:#4A1B0C
+    class web,miner,olo app
+    class s1,s2,s3 service
 ```
 
 ---
