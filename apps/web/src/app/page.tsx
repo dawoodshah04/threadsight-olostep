@@ -79,9 +79,11 @@ export default function HomePage() {
           setProgress(event);
           if (event.stage === 'completed' && event.reportId) {
             setIsRunning(false);
-            const [report, list] = await Promise.all([getReport(event.reportId), listReports()]);
-            setReports(list);
-            setActiveReportId(report.id);
+            const finished = event.report ?? (await getReport(event.reportId));
+            const list = await listReports().catch(() => [] as PainPointReport[]);
+            // Keep the new report even if the server's list does not include it yet.
+            setReports(list.some((r) => r.id === finished.id) ? list : [finished, ...list]);
+            setActiveReportId(finished.id);
           } else if (event.stage === 'error') {
             setIsRunning(false);
             setError(event.error || event.message);

@@ -58,5 +58,6 @@ export interface MineProgressEvent {
   progress: number;
   telemetry?: Partial<OlostepTelemetry>;
   reportId?: string;
+  report?: PainPointReport;
   error?: string;
 }

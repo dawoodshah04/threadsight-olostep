@@ -1,5 +1,6 @@
 import { Injectable, Logger, MessageEvent, NotFoundException } from '@nestjs/common';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { Observable, ReplaySubject } from 'rxjs';
 import { OlostepService } from '../olostep/olostep.service';
@@ -17,12 +18,50 @@ import { resolveProfiles, SourceProfile } from './source-profiles';
 export class MinerService {
   private readonly logger = new Logger(MinerService.name);
   private readonly jobs = new Map<string, ReplaySubject<MineProgressEvent>>();
-  private readonly reportsDir = fs.existsSync(path.resolve(process.cwd(), 'data/reports'))
+  /** Reports from this process, so they stay available even if the disk is read-only. */
+  private readonly reportCache = new Map<string, PainPointReport>();
+  /** Bundled sample reports (read-only on serverless hosts). */
+  private readonly bundledDir = fs.existsSync(path.resolve(process.cwd(), 'data/reports'))
     ? path.resolve(process.cwd(), 'data/reports')
     : path.resolve(process.cwd(), '../../data/reports');
+  /** Where new reports are written: the bundled dir if writable, else the temp dir. */
+  private readonly writeDir: string;
 
   constructor(private readonly olostep: OlostepService) {
-    fs.mkdirSync(this.reportsDir, { recursive: true });
+    this.writeDir = this.pickWritableDir();
+  }
+
+  private pickWritableDir(): string {
+    const candidates = [this.bundledDir, path.join(os.tmpdir(), 'threadsight-reports')];
+    for (const dir of candidates) {
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.accessSync(dir, fs.constants.W_OK);
+        return dir;
+      } catch {
+        this.logger.warn(`Reports directory ${dir} is not writable, trying the next option`);
+      }
+    }
+    return candidates[candidates.length - 1];
+  }
+
+  private reportDirs(): string[] {
+    return Array.from(new Set([this.bundledDir, this.writeDir]));
+  }
+
+  private saveReport(report: PainPointReport): void {
+    this.reportCache.set(report.id, report);
+    try {
+      fs.mkdirSync(this.writeDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(this.writeDir, `${report.id}.json`),
+        JSON.stringify(report, null, 2),
+        'utf-8',
+      );
+    } catch (err) {
+      // Not fatal: the report is still served from memory.
+      this.logger.warn(`Could not save report ${report.id} to disk: ${String(err)}`);
+    }
   }
 
   startMining(dto: MineRequestDto): { jobId: string } {
@@ -57,33 +96,36 @@ export class MinerService {
   }
 
   listReports(): PainPointReport[] {
-    if (!fs.existsSync(this.reportsDir)) return [];
-    const files = fs
-      .readdirSync(this.reportsDir)
-      .filter((f) => f.endsWith('.json'));
-
-    const reports: PainPointReport[] = [];
-    for (const file of files) {
-      try {
-        const raw = fs.readFileSync(path.join(this.reportsDir, file), 'utf-8');
-        reports.push(JSON.parse(raw) as PainPointReport);
-      } catch (err) {
-        this.logger.warn(`Skipping unreadable report ${file}: ${String(err)}`);
+    const byId = new Map<string, PainPointReport>();
+    for (const dir of this.reportDirs()) {
+      if (!fs.existsSync(dir)) continue;
+      for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+        try {
+          const report = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8')) as PainPointReport;
+          byId.set(report.id, report);
+        } catch (err) {
+          this.logger.warn(`Skipping unreadable report ${file}: ${String(err)}`);
+        }
       }
     }
+    for (const [id, report] of this.reportCache) byId.set(id, report);
 
-    return reports.sort(
+    return Array.from(byId.values()).sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
   }
 
   getReport(id: string): PainPointReport {
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
-    const filePath = path.join(this.reportsDir, `${safeId}.json`);
-    if (!fs.existsSync(filePath)) {
-      throw new NotFoundException(`Report ${id} not found`);
+    const cached = this.reportCache.get(safeId);
+    if (cached) return cached;
+    for (const dir of this.reportDirs()) {
+      const filePath = path.join(dir, `${safeId}.json`);
+      if (fs.existsSync(filePath)) {
+        return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as PainPointReport;
+      }
     }
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as PainPointReport;
+    throw new NotFoundException(`Report ${id} not found`);
   }
 
   toMarkdown(report: PainPointReport): string {
@@ -282,11 +324,7 @@ export class MinerService {
         telemetry,
       };
 
-      fs.writeFileSync(
-        path.join(this.reportsDir, `${reportId}.json`),
-        JSON.stringify(report, null, 2),
-        'utf-8',
-      );
+      this.saveReport(report);
 
       this.emit(subject, {
         jobId,
@@ -295,6 +333,7 @@ export class MinerService {
         progress: 100,
         telemetry,
         reportId,
+        report,
       });
       subject.complete();
     } catch (err) {

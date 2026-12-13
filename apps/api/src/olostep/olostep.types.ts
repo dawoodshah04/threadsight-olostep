@@ -64,5 +64,7 @@ export interface MineProgressEvent {
   progress: number;
   telemetry?: Partial<OlostepTelemetry>;
   reportId?: string;
+  /** Full report, sent with the completed event so clients need no second request. */
+  report?: PainPointReport;
   error?: string;
 }
