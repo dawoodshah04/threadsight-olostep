@@ -25,11 +25,13 @@ describe('OlostepService', () => {
     jest.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
-        links: [
-          { title: 'Post 1', url: 'https://reddit.com/r/saas/1', description: 'Slow' },
-          { title: 'Post 1 dup', url: 'https://reddit.com/r/saas/1', description: 'Slow' },
-          { title: 'Post 2', url: 'https://news.ycombinator.com/item?id=2', description: 'Bug' },
-        ],
+        result: {
+          links: [
+            { title: 'Post 1', url: 'https://reddit.com/r/saas/1', description: 'Slow' },
+            { title: 'Post 1 dup', url: 'https://reddit.com/r/saas/1', description: 'Slow' },
+            { title: 'Post 2', url: 'https://news.ycombinator.com/item?id=2', description: 'Bug' },
+          ],
+        },
         credits_consumed: 1,
       }),
     } as Response);
@@ -39,7 +41,29 @@ describe('OlostepService', () => {
     expect(res.credits).toBe(1);
   });
 
-  it('uses an explicit apiKey override instead of process.env.OLOSTEP_API_KEY', async () => {
+  it('keeps only URLs matching a source filter, e.g. GitHub issue pages', async () => {
+    process.env.OLOSTEP_API_KEY = 'test-key';
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        result: {
+          links: [
+            { url: 'https://github.com/supabase/supabase/issues/49838' },
+            { url: 'https://github.com/supabase/supabase/issues?q=label%3Abug' },
+            { url: 'https://github.com/orgs/supabase/discussions/53201' },
+          ],
+        },
+        credits_consumed: 15,
+      }),
+    } as Response);
+
+    const res = await service.searchComplaints('Supabase', ['github.com'], 10, undefined, {
+      urlPattern: /github\.com\/[^/]+\/[^/]+\/issues\/\d+/i,
+    });
+    expect(res.links.map((l) => l.url)).toEqual(['https://github.com/supabase/supabase/issues/49838']);
+  });
+
+  it('always authenticates with process.env.OLOSTEP_API_KEY, ignoring client-supplied keys', async () => {
     process.env.OLOSTEP_API_KEY = 'env-key';
     const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
@@ -51,7 +75,7 @@ describe('OlostepService', () => {
       expect.stringContaining('/searches'),
       expect.objectContaining({
         headers: expect.objectContaining({
-          Authorization: 'Bearer user-custom-key',
+          Authorization: 'Bearer env-key',
         }),
       }),
     );

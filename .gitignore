@@ -27,3 +27,6 @@ Agents at Work event day deck.pdf
 *.log
 .DS_Store
 Thumbs.db
+
+# TypeScript build cache
+*.tsbuildinfo

@@ -1,5 +1,5 @@
 {
-  "name": "painradar",
+  "name": "threadsight",
   "version": "1.0.0",
   "private": true,
   "description": "PainRadar — Product intelligence platform that mines Reddit, Hacker News, X, Stack Overflow, GitHub, and forums for real user complaints using Olostep and turns them into Problems Worth Solving.",

@@ -41,7 +41,7 @@ describe('MinerService', () => {
     };
 
     const md = service.toMarkdown(report);
-    expect(md).toContain('# PainRadar Report: AI coding assistants');
+    expect(md).toContain('# Threadsight Report: AI coding assistants');
     expect(md).toContain('Context window drops across multi-file refactors (Severity: 9/10)');
     expect(md).toContain('https://news.ycombinator.com/item?id=12345');
   });

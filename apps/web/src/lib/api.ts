@@ -27,7 +27,6 @@ export async function startMiningJob(payload: {
   targets: string[];
   sources: string[];
   limit?: number;
-  apiKey?: string;
 }): Promise<{ jobId: string }> {
   const res = await fetch(`${API_BASE}/api/mine`, {
     method: 'POST',

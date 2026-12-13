@@ -1,14 +1,14 @@
-# PainRadar
+# Threadsight
 
 > Turn raw user complaints from Reddit, Hacker News, X, Stack Overflow, GitHub, and trusted forums into a ranked list of **Problems Worth Solving**—with real source links, severity/frequency signals, and competitor wedges.
 
 ---
 
-## How PainRadar Works
+## How Threadsight Works
 
-PainRadar uses **Olostep as its entire web-intelligence and synthesis backbone** (no external LLM API keys required):
+Threadsight uses **Olostep as its entire web-intelligence and synthesis backbone** (no external LLM API keys required):
 
-1. **Discovery (`POST /v1/searches`)**: Queries live discussions across `reddit.com`, `news.ycombinator.com`, `x.com`, `indiehackers.com`, `g2.com`, `stackoverflow.com`, and `github.com` using `include_domains` and complaint-hunting search patterns (`"frustrated with"`, `"alternative to"`, `"hate"`, `"broken"`, `"wish there was"`).
+1. **Discovery (`POST /v1/searches`)**: Queries live discussions across `reddit.com`, `news.ycombinator.com`, `stackoverflow.com`, `quora.com`, GitHub Issues, GitHub Discussions, `x.com`, `indiehackers.com` and `g2.com`. GitHub Issues and Discussions get their own searches, filtered to real issue and discussion pages, and are flagged in the UI as **feature gaps** using `include_domains` and complaint-hunting search patterns (`"frustrated with"`, `"alternative to"`, `"hate"`, `"broken"`, `"wish there was"`).
 2. **Deep Thread Extraction (`POST /v1/scrapes` & `POST /v1/batches`)**: Extracts clean Markdown from the top discovered forum threads and comment sections (using parallel Scrapes for small sets and Olostep Batches for larger manifests) so the agent reads real user context rather than just search snippets.
 3. **Structured Problem Synthesis (`POST /v1/answers`)**: Uses Olostep's Answers API with a strict `json_format` schema to cluster raw complaints into ranked **Problems Worth Solving** (severity score `1–10`, frequency signal, willingness-to-pay signal, affected persona, verbatim evidence, solution wedge, and verified `sources[]` URLs). In **Competitor Comparison** mode, it also builds a side-by-side **Competitor Pain Matrix**.
 
@@ -57,4 +57,4 @@ Terminal 2 (Next.js Web):
 ```bash
 npm run dev:web
 ```
-Open `http://localhost:3000` and paste your `OLOSTEP_API_KEY` into the **Olostep API Key** field in the UI (or set it in `apps/api/.env`).
+Open `http://localhost:3000`. The Olostep key is read only from `apps/api/.env` on the server; it is never entered in or sent from the browser.

@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   MessageEvent,
   Param,
   Post,
@@ -28,15 +27,8 @@ export class MinerController {
   }
 
   @Post('mine')
-  startMine(
-    @Body() dto: MineRequestDto,
-    @Headers('x-olostep-api-key') headerApiKey?: string,
-  ) {
-    const apiKey = dto.apiKey?.trim() || headerApiKey?.trim();
-    return this.minerService.startMining({
-      ...dto,
-      apiKey,
-    });
+  startMine(@Body() dto: MineRequestDto) {
+    return this.minerService.startMining(dto);
   }
 
   @Sse('mine/:jobId/stream')
@@ -65,7 +57,7 @@ export class MinerController {
       res.setHeader('Content-Type', 'application/json');
       res.setHeader(
         'Content-Disposition',
-        `attachment; filename="painradar-report-${report.id}.json"`,
+        `attachment; filename="threadsight-report-${report.id}.json"`,
       );
       return res.send(JSON.stringify(report, null, 2));
     }
@@ -74,7 +66,7 @@ export class MinerController {
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="painradar-report-${report.id}.md"`,
+      `attachment; filename="threadsight-report-${report.id}.md"`,
     );
     return res.send(md);
   }

@@ -3,7 +3,20 @@
 @tailwind utilities;
 
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background-color: #f3f4f6;
+  color: #161b26;
+}
+
+:focus-visible {
+  outline: 2px solid #1f5f5b;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

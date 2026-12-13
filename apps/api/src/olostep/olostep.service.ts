@@ -21,11 +21,11 @@ export interface SynthesisResult {
 export class OlostepService {
   private readonly logger = new Logger(OlostepService.name);
 
-  private getApiKey(overrideKey?: string): string {
-    const key = overrideKey?.trim() || process.env.OLOSTEP_API_KEY?.trim();
+  private getApiKey(): string {
+    const key = process.env.OLOSTEP_API_KEY?.trim();
     if (!key) {
       throw new Error(
-        'OLOSTEP_API_KEY is missing. Enter your key in the UI or set it in apps/api/.env (get credits with promo code OL75LH at olostep.com).',
+        'OLOSTEP_API_KEY is missing. Set it in apps/api/.env and restart the API (get credits with promo code OL75LH at olostep.com).',
       );
     }
     return key;
@@ -35,7 +35,7 @@ export class OlostepService {
     path: string,
     options: { method?: 'GET' | 'POST'; body?: unknown; apiKey?: string } = {},
   ): Promise<T> {
-    const apiKey = this.getApiKey(options.apiKey);
+    const apiKey = this.getApiKey();
     const res = await fetch(`${OLOSTEP_BASE_URL}${path}`, {
       method: options.method ?? 'POST',
       headers: {
@@ -61,8 +61,11 @@ export class OlostepService {
     domains: string[],
     limit = 12,
     apiKey?: string,
+    options: { query?: string; urlPattern?: RegExp } = {},
   ): Promise<{ links: SearchLink[]; credits: number }> {
-    const query = `${target} complaints OR frustrated OR "alternative to" OR "hate" OR "broken" OR "wish there was"`;
+    const query =
+      options.query ??
+      `${target} complaints OR frustrated OR "alternative to" OR "hate" OR "broken" OR "wish there was"`;
     const payload: Record<string, unknown> = {
       query,
       limit,
@@ -74,13 +77,18 @@ export class OlostepService {
     const data = await this.request<{
       id?: string;
       links?: Array<{ title?: string; url?: string; description?: string }>;
+      result?: { links?: Array<{ title?: string; url?: string; description?: string }> };
       credits_consumed?: number;
     }>('/searches', { body: payload, apiKey });
 
+    // Olostep returns results under result.links; older responses used a top-level links array.
+    const rawLinks = data.result?.links ?? data.links ?? [];
+
     const seen = new Set<string>();
     const links: SearchLink[] = [];
-    for (const item of data.links ?? []) {
+    for (const item of rawLinks) {
       if (!item.url || seen.has(item.url)) continue;
+      if (options.urlPattern && !options.urlPattern.test(item.url)) continue;
       seen.add(item.url);
       links.push({
         title: item.title || item.url,
@@ -232,7 +240,8 @@ export class OlostepService {
       mode === 'compare' ? targets.join(' vs ') : targets[0];
 
     const task = [
-      `You are a product discovery analyst. Analyze real user complaints from Reddit, Hacker News, X, Stack Overflow, GitHub, and forums about: ${targetLabel}.`,
+      `You are a product discovery analyst. Analyze real user complaints from Reddit, Hacker News, X, Stack Overflow, Quora, GitHub Issues, GitHub Discussions, and forums about: ${targetLabel}.`,
+      `Treat open GitHub issues and discussions as evidence of unresolved product or feature gaps: say so in problem_summary and aim suggested_solution_wedge at closing that gap.`,
       `Use the scraped forum discussions below AND live web verification to identify the top 5-6 concrete, high-value "Problems Worth Solving".`,
       `Every problem MUST cite real post URLs from the provided sources or verified web results.`,
       mode === 'compare'

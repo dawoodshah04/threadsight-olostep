@@ -10,16 +10,8 @@ import {
   SearchLink,
 } from '../olostep/olostep.types';
 import { MineRequestDto } from './dto/mine-request.dto';
+import { resolveProfiles, SourceProfile } from './source-profiles';
 
-const DEFAULT_DOMAINS = [
-  'reddit.com',
-  'news.ycombinator.com',
-  'x.com',
-  'indiehackers.com',
-  'g2.com',
-  'stackoverflow.com',
-  'github.com',
-];
 
 @Injectable()
 export class MinerService {
@@ -41,7 +33,7 @@ export class MinerService {
     this.emit(subject, {
       jobId,
       stage: 'queued',
-      message: 'Initialized PainRadar analysis...',
+      message: 'Initialized Threadsight analysis...',
       progress: 5,
     });
 
@@ -96,7 +88,7 @@ export class MinerService {
 
   toMarkdown(report: PainPointReport): string {
     const lines: string[] = [
-      `# PainRadar Report: ${report.targets.join(' vs ')}`,
+      `# Threadsight Report: ${report.targets.join(' vs ')}`,
       ``,
       `- **Mode:** ${report.mode === 'compare' ? 'Competitor Comparison' : 'Single-Target Discovery'}`,
       `- **Sources:** ${report.sources.join(', ')}`,
@@ -162,7 +154,15 @@ export class MinerService {
   ): Promise<void> {
     const startedAt = Date.now();
     const targets = dto.targets.map((t) => t.trim()).filter(Boolean);
-    const domains = dto.sources && dto.sources.length > 0 ? dto.sources : DEFAULT_DOMAINS;
+    const profiles = resolveProfiles(dto.sources);
+    const domains = profiles.map((p) => p.id);
+    // Plain domains share one search; scoped sources (e.g. GitHub Issues) get their own.
+    const shared = profiles.filter((p) => !p.query && !p.urlPattern);
+    const scoped = profiles.filter((p) => p.query || p.urlPattern);
+    const searchPlans: Array<{ domains: string[]; profile?: SourceProfile }> = [
+      ...(shared.length > 0 ? [{ domains: Array.from(new Set(shared.map((p) => p.domain))) }] : []),
+      ...scoped.map((p) => ({ domains: [p.domain], profile: p })),
+    ];
     const limit = dto.limit ?? 10;
 
     let credits = 0;
@@ -179,20 +179,46 @@ export class MinerService {
 
       const allLinks: SearchLink[] = [];
       const seenUrls = new Set<string>();
+      let searchesRun = 0;
+      const buckets: SearchLink[][] = [];
+      let failedSearches = 0;
+      let lastSearchError: unknown;
       for (const target of targets) {
-        const res = await this.olostep.searchComplaints(
-          target,
-          domains,
-          limit,
-          dto.apiKey,
+        const results = await Promise.all(
+          searchPlans.map((plan) =>
+            this.olostep
+              .searchComplaints(target, plan.domains, plan.profile ? Math.ceil(limit / 2) + 2 : limit, undefined, {
+                query: plan.profile?.query?.(target),
+                urlPattern: plan.profile?.urlPattern,
+              })
+              .catch((err: unknown) => {
+                failedSearches += 1;
+                lastSearchError = err;
+                this.logger.warn(`Search failed for ${plan.domains.join(',')}: ${String(err)}`);
+                return { links: [] as SearchLink[], credits: 0 };
+              }),
+          ),
         );
-        credits += res.credits;
-        for (const link of res.links) {
-          if (!seenUrls.has(link.url)) {
+        searchesRun += searchPlans.length;
+        results.forEach((res, i) => {
+          credits += res.credits;
+          buckets[i] = [...(buckets[i] ?? []), ...res.links];
+        });
+      }
+      // Interleave results across sources so the limited scrape budget covers
+      // every selected source (e.g. GitHub Issues), not just the first search.
+      const longest = Math.max(0, ...buckets.map((b) => b.length));
+      for (let i = 0; i < longest; i++) {
+        for (const bucket of buckets) {
+          const link = bucket[i];
+          if (link && !seenUrls.has(link.url)) {
             seenUrls.add(link.url);
             allLinks.push(link);
           }
         }
+      }
+      if (searchesRun > 0 && failedSearches === searchesRun) {
+        throw lastSearchError instanceof Error ? lastSearchError : new Error('Every Olostep search failed');
       }
 
       // Stage 2: Olostep Scrape / Batch
@@ -202,12 +228,12 @@ export class MinerService {
         message: `Found ${allLinks.length} real threads. Extracting full discussions via Olostep...`,
         progress: 50,
         telemetry: {
-          searches_run: targets.length,
+          searches_run: searchesRun,
           urls_discovered: allLinks.length,
         },
       });
 
-      const scrapeRes = await this.olostep.scrapeThreads(allLinks, dto.apiKey);
+      const scrapeRes = await this.olostep.scrapeThreads(allLinks);
       credits += scrapeRes.credits;
       if (scrapeRes.endpointUsed !== 'none') {
         endpointsUsed.add(scrapeRes.endpointUsed);
@@ -229,13 +255,12 @@ export class MinerService {
         targets,
         scrapeRes.threads,
         dto.mode,
-        dto.apiKey,
       );
       credits += synthesis.credits_consumed;
 
       const telemetry: OlostepTelemetry = {
         endpoints_used: Array.from(endpointsUsed),
-        searches_run: targets.length,
+        searches_run: searchesRun,
         urls_discovered: allLinks.length,
         threads_scraped: scrapeRes.threads.length,
         answers_calls: 1,

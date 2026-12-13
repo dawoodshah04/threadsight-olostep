@@ -31,8 +31,4 @@ export class MineRequestDto {
   @Min(3)
   @Max(20)
   limit?: number;
-
-  @IsOptional()
-  @IsString()
-  apiKey?: string;
 }

@@ -20,7 +20,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT) || 3001;
   await app.listen(port);
-  console.log(`PainRadar API running on http://localhost:${port}`);
+  console.log(`Threadsight API running on http://localhost:${port}`);
 }
 
 void bootstrap();

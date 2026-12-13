@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
+import { Schibsted_Grotesk } from 'next/font/google';
 import './globals.css';
 
+const sans = Schibsted_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'PainRadar — Product Intelligence & Market Pain Discovery',
+  title: 'Threadsight — Customer pain research from real conversations',
   description:
-    'Discover real user complaints across Reddit, Hacker News, X, Stack Overflow, GitHub, and trusted forums—ranked into Problems Worth Solving.',
+    'Threadsight reads Reddit, Hacker News, X, Stack Overflow, GitHub and review sites to find the problems users complain about most, ranked by severity, with a link to every post.',
 };
 
 export default function RootLayout({
@@ -13,8 +20,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased selection:bg-indigo-500/30">{children}</body>
+    <html lang="en" className={sans.variable}>
+      <body className="min-h-screen font-sans antialiased selection:bg-accent-soft">
+        {children}
+      </body>
     </html>
   );
 }
